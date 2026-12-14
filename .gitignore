@@ -1,0 +1,10 @@
+.env
+*.db
+__pycache__/
+.pytest_cache/
+backend/.venv/
+backend/static/
+frontend/node_modules/
+frontend/dist/
+frontend/public/models/
+tools/cloudflared.exe

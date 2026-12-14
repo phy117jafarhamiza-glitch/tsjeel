@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Cairo', Tahoma, sans-serif; }
+video.mirror { transform: scaleX(-1); }
+input[type='number'], input[dir='ltr'] { direction: ltr; text-align: right; }
+@media print {
+  header, nav, .no-print { display: none !important; }
+}

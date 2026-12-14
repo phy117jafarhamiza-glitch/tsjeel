@@ -1,0 +1,60 @@
+# التشغيل:  docker compose up -d --build
+# القيم الحساسة تُقرأ من ملف .env (انسخ .env.example). إن تُركت فارغة تُولَّد تلقائياً وتُحفظ في volume.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: attendance
+      POSTGRES_USER: attendance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-attendance-change-me}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U attendance -d attendance"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENV: production
+      DATABASE_URL: postgresql+psycopg://attendance:${POSTGRES_PASSWORD:-attendance-change-me}@db:5432/attendance
+      JWT_SECRET: ${JWT_SECRET:-}
+      FACE_ENCRYPTION_KEY: ${FACE_ENCRYPTION_KEY:-}
+      SUPERADMIN_USERNAME: ${SUPERADMIN_USERNAME:-superadmin}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
+      PUBLIC_BASE_URL: https://${DOMAIN:-localhost}
+      CORS_ORIGINS: https://${DOMAIN:-localhost}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      SEED_DEMO: ${SEED_DEMO:-0}
+      WORKERS: ${WORKERS:-2}
+    volumes:
+      - appdata:/data
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  appdata:
+  caddy_data:
+  caddy_config:

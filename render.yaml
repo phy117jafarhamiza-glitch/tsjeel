@@ -1,0 +1,29 @@
+# Render Blueprint: نشر النظام كخدمة ويب واحدة (Docker).
+# قاعدة البيانات خارجية (Neon Postgres) لأن قرص Render المجاني مؤقت وقاعدة Render المجانية تنتهي بعد 30 يوماً.
+# الخطوات بالتفصيل في DEPLOY.md
+services:
+  - type: web
+    name: attendance
+    runtime: docker
+    plan: free
+    region: frankfurt          # الأقرب للعراق بين مناطق Render
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true           # كل رفع جديد على GitHub يُنشر تلقائياً
+    envVars:
+      - key: ENV
+        value: production
+      - key: REQUIRE_SECRETS   # يرفض التشغيل إن نقصت الأسرار (حماية بصمات الوجه من مفتاح عشوائي)
+        value: "1"
+      - key: WORKERS           # الخطة المجانية 512MB: عملية واحدة تكفي
+        value: "1"
+      - key: ALLOW_REGISTRATION
+        value: "false"
+      - key: DATABASE_URL      # رابط Neon (يُطلب منك عند الإنشاء)
+        sync: false
+      - key: FACE_ENCRYPTION_KEY   # انسخه من backend\.env على حاسبتك ليبقى نفسه
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPERADMIN_PASSWORD   # كلمة مرور حساب مطوّر النظام (superadmin)
+        sync: false
